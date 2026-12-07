@@ -1,0 +1,46 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "sql-gate-mcp"
+version = "0.1.0"
+description = "AST-guarded read-only PostgreSQL & SQLite MCP server with EXPLAIN cost ceilings and a 25-trace CI eval gate."
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+authors = [{ name = "Suneeth Reddy Peddamallu" }]
+dependencies = [
+  "fastapi>=0.115.0",
+  "mcp>=2.0.0",
+  "psycopg[binary]>=3.2.0",
+  "pydantic>=2.10.0",
+  "sqlglot>=26.0.0",
+  "uvicorn>=0.34.0",
+]
+
+[dependency-groups]
+dev = [
+  "httpx>=0.28.0",
+  "pytest>=8.3.0",
+  "ruff>=0.11.0",
+]
+
+[project.scripts]
+sql-gate-mcp = "sql_gate_mcp.mcp_server:main"
+sql-gate-api = "sql_gate_mcp.api:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/sql_gate_mcp"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

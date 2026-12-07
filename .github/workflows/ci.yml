@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: sqlgate
+          POSTGRES_PASSWORD: sqlgate_ci_password
+          POSTGRES_DB: sqlgate_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U sqlgate -d sqlgate_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python 3.12
+        run: uv python install 3.12
+
+      - name: Install dependencies
+        run: uv sync --frozen || uv sync
+
+      - name: Lint with ruff
+        run: uv run ruff check src tests evals
+
+      - name: Run unit, API, MCP, and live Postgres 17 integration tests
+        env:
+          SQL_GATE_TEST_PG_DSN: postgresql://sqlgate:sqlgate_ci_password@127.0.0.1:5432/sqlgate_test
+        run: uv run pytest -v
+
+      - name: Run 25-trace adversarial and analytics eval gate
+        run: uv run python evals/run_eval.py --json
