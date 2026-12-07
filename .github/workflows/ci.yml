@@ -43,10 +43,13 @@ jobs:
       - name: Lint with ruff
         run: uv run ruff check src tests evals
 
-      - name: Run unit, API, MCP, and live Postgres 17 integration tests
+      - name: Static type check with mypy
+        run: uv run mypy src
+
+      - name: Run unit, API, MCP, and live Postgres 17 integration tests with coverage
         env:
           SQL_GATE_TEST_PG_DSN: postgresql://sqlgate:sqlgate_ci_password@127.0.0.1:5432/sqlgate_test
-        run: uv run pytest -v
+        run: uv run pytest -v --cov=sql_gate_mcp --cov-report=term-missing
 
       - name: Run 25-trace adversarial and analytics eval gate
         run: uv run python evals/run_eval.py --json

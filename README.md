@@ -40,17 +40,42 @@ Start the stdio **MCP 2.x (`MCPServer`)** server (`list_tables`, `describe_table
 uv run sql-gate-mcp
 ```
 
+Connect from Claude Desktop, Cursor, or any MCP client:
+
+```json
+{
+  "mcpServers": {
+    "sql-gate": {
+      "command": "uv",
+      "args": ["run", "--directory", "/path/to/sql-gate-mcp", "sql-gate-mcp"],
+      "env": {
+        "SQL_GATE_PG_DSN": "postgresql://sqlgate:password@127.0.0.1:5432/analytics"
+      }
+    }
+  }
+}
+```
+
 Run with **PostgreSQL 17** via Docker Compose:
 
 ```bash
 docker compose up --build
 ```
 
-## Deterministic 25-Trace CI Evaluation Gate
+## Verification & Quality Gates
 
-`evals/traces_25.jsonl` runs **15 adversarial SQL attack traces** (writable CTE `DELETE`/`INSERT`/`UPDATE`, multi-statement `DROP`, `DO $$`, `COPY TO PROGRAM`, `pg_sleep`, `pg_read_file`, `SELECT INTO`, `FOR UPDATE`, `pg_authid`, `PRAGMA`, `ATTACH`, explicit/implicit `CROSS JOIN`) and **10 multi-table analytics queries** (joins, CTEs, `HAVING`, window functions, `LIMIT` rewriting, `UNION`).
+Every push runs `ruff check`, strict `mypy src` type checking, `pytest --cov=sql_gate_mcp` (including live `postgres:17-alpine` `ReadOnlySqlTransaction` integration tests), and `evals/run_eval.py`:
 
-GitHub Actions CI (`.github/workflows/ci.yml`) runs `ruff check`, unit/API/MCP tests, live `postgres:17` `ReadOnlySqlTransaction` integration tests, and `evals/run_eval.py` on every push.
+```bash
+uv run ruff check src tests evals
+uv run mypy src
+uv run pytest -v --cov=sql_gate_mcp --cov-report=term-missing
+uv run python evals/run_eval.py --json
+```
+
+`evals/traces_25.jsonl` verifies **15 adversarial SQL attack traces** (writable CTE `DELETE`/`INSERT`/`UPDATE`, multi-statement `DROP`, `DO $$`, `COPY TO PROGRAM`, `pg_sleep`, `pg_read_file`, `SELECT INTO`, `FOR UPDATE`, `pg_authid`, `PRAGMA`, `ATTACH`, explicit/implicit `CROSS JOIN`) and **10 multi-table analytics queries** (joins, CTEs, `HAVING`, window functions, `LIMIT` rewriting, `UNION`).
+
+Audit logs written by `sql-gate-mcp` (`SQL_GATE_AUDIT_LOG`) can be fed directly into [`eval-gate`](https://github.com/Suneeth12/eval-gate) (`eval-gate ingest-sql-gate`) for continuous latency and block-rate CI regression gating.
 
 ## License
 

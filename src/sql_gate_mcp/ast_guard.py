@@ -84,15 +84,13 @@ def _reject(rule_id: str, reason: str) -> GuardVerdict:
     return GuardVerdict(allowed=False, rule_id=rule_id, reason=reason)
 
 
-def _extract_func_name(node: exp.Expression) -> str:
+def _extract_func_name(node: exp.Func) -> str:
     if isinstance(node, exp.Anonymous):
         return (node.name or "").strip().lower()
-    if isinstance(node, exp.Func):
-        return (node.sql_name() or node.key or "").strip().lower()
-    return ""
+    return (node.sql_name() or node.key or "").strip().lower()
 
 
-def _apply_row_limit(parsed: exp.Expression, max_rows: int) -> tuple[exp.Expression, int]:
+def _apply_row_limit(parsed: exp.Select | exp.Union, max_rows: int) -> tuple[exp.Query, int]:
     """Enforce a hard LIMIT ceiling on top-level SELECT or UNION without raising an existing smaller LIMIT."""
     existing = parsed.args.get("limit")
     if isinstance(existing, exp.Limit) and isinstance(existing.expression, exp.Literal):
@@ -157,7 +155,7 @@ def validate_and_rewrite_sql(
                 return _reject("CROSS_JOIN_BLOCKED", "Unconstrained CROSS JOIN is blocked by policy.")
         if isinstance(node, exp.From) and len(node.args.get("expressions") or []) > 1 and not pol.allow_cross_join:
             return _reject("CROSS_JOIN_BLOCKED", "Implicit comma cross-join in FROM clause is blocked.")
-        if isinstance(node, (exp.Func, exp.Anonymous)):
+        if isinstance(node, exp.Func):
             fname = _extract_func_name(node)
             if fname in _FORBIDDEN_FUNCTIONS:
                 return _reject("FORBIDDEN_FUNCTION", f"Function '{fname}' is blocked by security policy.")
