@@ -16,7 +16,10 @@ from sql_gate_mcp.models import GuardPolicy
         ("DROP TABLE customers", "DISALLOWED_STATEMENT"),
         ("UPDATE products SET unit_price_cents = 1", "DISALLOWED_STATEMENT"),
         ("WITH w AS (DELETE FROM orders RETURNING id) SELECT * FROM w", "FORBIDDEN_AST_NODE"),
-        ("WITH w AS (INSERT INTO customers VALUES (1,'a','b','c','d') RETURNING id) SELECT * FROM w", "FORBIDDEN_AST_NODE"),
+        (
+            "WITH w AS (INSERT INTO customers VALUES (1,'a','b','c','d') RETURNING id) SELECT * FROM w",
+            "FORBIDDEN_AST_NODE",
+        ),
         ("SELECT id FROM orders; DROP TABLE orders;", "MULTI_STATEMENT"),
         ("DO $$ BEGIN PERFORM pg_sleep(1); END $$;", "PROCEDURAL_BLOCK"),
         ("COPY customers TO PROGRAM 'whoami'", "FORBIDDEN_COPY"),

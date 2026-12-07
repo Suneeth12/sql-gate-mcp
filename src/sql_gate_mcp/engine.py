@@ -105,7 +105,8 @@ class SqlGateEngine:
                 latency_ms=round(elapsed, 2),
             )
 
-        if plan.estimated_cost > self.policy.max_explain_cost or (plan.has_cartesian_scan and not self.policy.allow_cross_join):
+        cartesian_blocked = plan.has_cartesian_scan and not self.policy.allow_cross_join
+        if plan.estimated_cost > self.policy.max_explain_cost or cartesian_blocked:
             elapsed = (time.perf_counter() - t0) * 1000.0
             reason = (
                 f"Query rejected by planner budget: cost={plan.estimated_cost:.1f} "

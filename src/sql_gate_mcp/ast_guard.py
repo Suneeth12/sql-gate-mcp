@@ -152,7 +152,8 @@ def validate_and_rewrite_sql(
             kind = (node.args.get("kind") or "").upper()
             on_clause = node.args.get("on")
             using_clause = node.args.get("using")
-            if not pol.allow_cross_join and (kind == "CROSS" or (on_clause is None and using_clause is None and kind != "NATURAL")):
+            unconstrained = kind == "CROSS" or (on_clause is None and using_clause is None and kind != "NATURAL")
+            if not pol.allow_cross_join and unconstrained:
                 return _reject("CROSS_JOIN_BLOCKED", "Unconstrained CROSS JOIN is blocked by policy.")
         if isinstance(node, exp.From) and len(node.args.get("expressions") or []) > 1 and not pol.allow_cross_join:
             return _reject("CROSS_JOIN_BLOCKED", "Implicit comma cross-join in FROM clause is blocked.")
